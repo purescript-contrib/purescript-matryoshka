@@ -20,7 +20,8 @@ import Prelude
 
 import Control.Monad.Free (Free, resume)
 
-import Data.Either (Either, either)
+import Data.Either (Either(..), either)
+import Data.Functor.Nu (Nu, observe, unfold)
 import Data.Identity (Identity(..))
 import Data.Traversable (class Traversable, traverse)
 
@@ -31,6 +32,11 @@ import Matryoshka.DistributiveLaw (DistributiveLaw, distAna, distFutu)
 import Matryoshka.Transform (CoalgebraicGTransform, Transform, TransformM)
 import Matryoshka.Util (mapR, traverseR)
 
+-- | Anamorphism: unfold a seed into a structure, one layer at a time.
+-- |
+-- | This builds the whole structure before returning, so it does not
+-- | terminate when the coalgebra never stops, even into `Nu`. For an
+-- | infinite or very deep structure, unfold into `Nu` with `anaNu`.
 ana :: forall t f a. Corecursive t f => Coalgebra f a -> a -> t
 ana f = go
   where
@@ -129,6 +135,11 @@ transAnaTM f = go
   where
   go t = traverseR (traverse go) =<< f t
 
+-- | Postpromorphism: an unfold that applies a natural transformation to
+-- | every layer below the first.
+-- |
+-- | This builds the whole structure before returning, so it does not
+-- | terminate when the coalgebra never stops.
 postpro
   :: forall t f a
    . Recursive t f
@@ -166,11 +177,23 @@ transPostpro f g = go
   where
   go t = mapR (map (transAna f <<< go) <<< g) t
 
+-- | Apomorphism: an unfold that may finish early with a ready-made rest.
+-- |
+-- | This builds the whole structure before returning, so it does not
+-- | terminate when the coalgebra never finishes early, even into `Nu`. (A
+-- | ready-made rest is used as it is, so a lazy infinite rest is fine.)
+-- | For an infinite or very deep structure, unfold into `Nu` with `apoNu`.
 apo :: forall t f a. Corecursive t f => GCoalgebra (Either t) f a -> a -> t
 apo f = go
   where
   go a = embed $ either identity go <$> f a
 
+-- | Generalised apomorphism: an unfold that may hand its seed to a helper
+-- | coalgebra.
+-- |
+-- | This builds the whole structure before returning, so it does not
+-- | terminate when the coalgebra never stops, even into `Nu`. For an
+-- | infinite or very deep structure, unfold into `Nu` with `gapoNu`.
 gapo
   :: forall t f a b
    . Corecursive t f
@@ -222,6 +245,11 @@ transApoT f = go
   where
   go t = either identity (mapR (map go)) $ f t
 
+-- | Futumorphism: an unfold that may emit several layers at once.
+-- |
+-- | This builds the whole structure before returning, so it does not
+-- | terminate when the coalgebra never stops, even into `Nu`. For an
+-- | infinite or very deep structure, unfold into `Nu` with `futuNu`.
 futu :: forall t f a. Corecursive t f => GCoalgebra (Free f) f a -> a -> t
 futu = gana distFutu
 
@@ -243,3 +271,40 @@ futuM f = go
 
 colambek :: forall t f. Recursive t f => Corecursive t f => f t -> t
 colambek = ana (map project)
+
+-- | `ana` into `Nu`, lazily: the seed and the coalgebra are stored, and
+-- | each layer is produced only when it is observed. Unlike `ana`, this
+-- | terminates when the coalgebra never stops, because `Nu` can hold an
+-- | infinite structure that a strict `ana` would try to build in full.
+anaNu :: forall f a. Functor f => Coalgebra f a -> a -> Nu f
+anaNu f a = unfold a f
+
+-- | `apo` into `Nu`, lazily. See `anaNu`.
+apoNu :: forall f a. Functor f => GCoalgebra (Either (Nu f)) f a -> a -> Nu f
+apoNu f a = unfold (Right a) step
+  where
+  step = case _ of
+    Left done -> Left <$> observe done
+    Right seed -> f seed
+
+-- | `gapo` into `Nu`, lazily. See `anaNu`.
+gapoNu
+  :: forall f a b
+   . Functor f
+  => Coalgebra f b
+  -> GCoalgebra (Either b) f a
+  -> a
+  -> Nu f
+gapoNu f g a = unfold (Right a) step
+  where
+  step = case _ of
+    Left helper -> Left <$> f helper
+    Right seed -> g seed
+
+-- | `futu` into `Nu`, lazily. See `anaNu`.
+futuNu :: forall f a. Functor f => GCoalgebra (Free f) f a -> a -> Nu f
+futuNu f a = unfold (pure a) step
+  where
+  step layers = case resume layers of
+    Left layer -> layer
+    Right seed -> f seed
