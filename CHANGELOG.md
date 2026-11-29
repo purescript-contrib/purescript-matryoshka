@@ -9,8 +9,12 @@ Breaking changes:
 New features:
 
 Bugfixes:
+- `paraM` now pairs each recursive result with its own subterm, as `para` does; it had paired every result with the parent term (by @afcondon)
+- `annotateTopDown` and `annotateTopDownM` now pass each node's annotation down to its children; the seed was passed to every node unchanged, so the result did not depend on position (by @afcondon)
+- `universe` now returns the term followed by all of its subterms; it returned the empty list for every input (by @afcondon)
 
 Other improvements:
+- Added regression tests with assertions for the fixes above (by @afcondon)
 
 ## [v1.0.1](https://github.com/purescript-contrib/purescript-matryoshka/releases/tag/v1.0.1) - 2026-10-11
 
