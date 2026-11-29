@@ -23,7 +23,7 @@ import Control.Comonad.Cofree (Cofree, mkCofree)
 import Control.Comonad.Env.Trans (EnvT)
 
 import Data.Foldable (class Foldable, foldMap)
-import Data.List (List)
+import Data.List (List(..))
 import Data.Monoid.Disj (Disj(..))
 import Data.Newtype (alaF)
 import Data.Profunctor.Strong ((&&&))
@@ -224,7 +224,7 @@ paraM
   -> m a
 paraM f = go
   where
-  go t = f =<< traverse (map (Tuple t) <<< go) (project t)
+  go t = f =<< traverse (\child -> Tuple child <$> go child) (project t)
 
 gpara
   :: forall t f w a
@@ -348,13 +348,14 @@ annotateTopDown
   -> a
   -> t
   -> Cofree f a
-annotateTopDown f z = go
+annotateTopDown f = go
   where
-  go t =
+  go z t =
     let
       ft = project t
+      a = f z ft
     in
-      mkCofree (f z ft) (map go ft)
+      mkCofree a (map (go a) ft)
 
 annotateTopDownM
   :: forall t f m a
@@ -365,13 +366,12 @@ annotateTopDownM
   -> a
   -> t
   -> m (Cofree f a)
-annotateTopDownM f z = go
+annotateTopDownM f = go
   where
-  go t =
-    let
-      ft = project t
-    in
-      (flip map (traverse go ft) <<< mkCofree) =<< f z ft
+  go z t = do
+    let ft = project t
+    a <- f z ft
+    mkCofree a <$> traverse (go a) ft
 
 isLeaf :: forall t f. Recursive t f => Foldable f => t -> Boolean
 isLeaf t = alaF Disj foldMap (const true) (project t)
@@ -380,7 +380,7 @@ children :: forall t f. Recursive t f => Foldable f => t -> List t
 children = foldMap pure <<< project
 
 universe :: forall t f. Recursive t f => Foldable f => t -> List t
-universe t = universe =<< children t
+universe t = Cons t (universe =<< children t)
 
 lambek :: forall t f. Recursive t f => Corecursive t f => t -> f t
 lambek = cata (map embed)

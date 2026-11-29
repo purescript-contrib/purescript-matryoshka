@@ -27,8 +27,10 @@ package:
   test:
     main: Test.Main
     dependencies:
+      - arrays
       - console
       - effect
+      - exceptions
 workspace:
   packageSet:
     registry: 81.4.0
