@@ -35,5 +35,5 @@ import Matryoshka.DistributiveLaw (DistributiveLaw, distAna, distApo, distApplic
 import Matryoshka.Fold (annotateTopDown, annotateTopDownM, cata, cataM, children, elgotCata, elgotHisto, elgotPara, elgotZygo, gElgotZygo, gcata, gcataM, ghisto, gpara, gprepro, gzygo, histo, isLeaf, lambek, mutu, para, paraM, prepro, topDownCata, topDownCataM, transCata, transCataM, transCataT, transCataTM, transPara, transParaT, transPrepro, universe, zygo)
 import Matryoshka.Refold (chrono, codyna, codynaM, convertTo, dyna, ghylo, ghyloM, hylo, hyloM, transHylo)
 import Matryoshka.Transform (AlgebraicGTransform, CoalgebraicGTransform, Transform, TransformM)
-import Matryoshka.Unfold (ana, anaM, apo, apoM, colambek, elgotAna, elgotApo, elgotFutu, futu, futuM, gana, ganaM, gapo, gpostpro, postpro, transAna, transAnaM, transAnaT, transAnaTM, transApo, transApoT, transPostpro)
+import Matryoshka.Unfold (ana, anaM, anaNu, apo, apoM, apoNu, colambek, elgotAna, elgotApo, elgotFutu, futu, futuM, futuNu, gana, ganaM, gapo, gapoNu, gpostpro, postpro, transAna, transAnaM, transAnaT, transAnaTM, transApo, transApoT, transPostpro)
 import Matryoshka.Util (mapR, traverseR)

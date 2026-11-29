@@ -7,10 +7,13 @@ Notable changes to this project are documented in this file. The format is based
 Breaking changes:
 
 New features:
+- Added `anaNu`, `apoNu`, `gapoNu` and `futuNu`: lazy unfolds into `Nu` that terminate when the coalgebra never stops, where `ana`, `apo`, `gapo` and `futu` overflow the stack (by @afcondon)
 
 Bugfixes:
 
 Other improvements:
+- Documented that `ana`, `apo`, `gapo`, `futu` and `postpro` build the whole structure before returning, and pointed to the lazy versions (by @afcondon)
+- Added tests with assertions for the lazy unfolds (by @afcondon)
 
 ## [v1.0.1](https://github.com/purescript-contrib/purescript-matryoshka/releases/tag/v1.0.1) - 2026-10-11
 
